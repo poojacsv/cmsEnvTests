@@ -1,0 +1,79 @@
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+- template: /pipeline/variables.yml 
+
+stages:
+# -----------------------------------------------------------------------------
+# STAGE 1: Drop vm from load balancer via admin state change
+# -----------------------------------------------------------------------------
+
+- stage: changeAdminStateToDownStage
+  displayName: 'Changing admin state to down in load balancer for virtual machine: '
+  jobs:
+  - job: changeAdminStateToDownJob
+    displayName: 'Job to change admin state to down in load balancer'
+    steps:
+    - task: AzurePowerShell@5
+      displayName: 'Run change_admin_state.ps1 Script'
+      inputs:
+        azureSubscription: '$(SERVICE_CONNECTION)'
+        ScriptType: 'FilePath'
+        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/change_admin_state.ps1'
+        azurePowerShellVersion: 'LatestVersion'
+        pwsh: true
+      env:
+        target_virtual_machine_name: "MCVECAPPPRDCMS1"
+        change_virtual_machine_state_to: "Down"
+
+# -----------------------------------------------------------------------------
+# STAGE 2: Check if connections have been drained 
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# STAGE 3: Restart virtual machine
+# -----------------------------------------------------------------------------
+
+- stage: restartVirtualMachineStage
+  displayName: 'Restart virtual machine: '
+  jobs:
+  - job: restartVirtualMachineJob
+    displayName: 'Job to restart virtual machine'
+    steps:
+    - task: AzurePowerShell@5
+      displayName: 'Run change_admin_state.ps1 Script'
+      inputs:
+        azureSubscription: '$(SERVICE_CONNECTION)'
+        ScriptType: 'FilePath'
+        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/restart_virtual_machine.ps1'
+        azurePowerShellVersion: 'LatestVersion'
+        pwsh: true
+
+# -----------------------------------------------------------------------------
+# STAGE 4: Check if virtual machine is back up
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# STAGE 5: Add virtual machine back to load balancer
+# -----------------------------------------------------------------------------
+
+- stage: changeAdminStateToUpStage
+  displayName: 'Changing admin state to down in up balancer for virtual machine: '
+  jobs:
+  - job: changeAdminStateToUpJob
+    displayName: 'Job to change admin state to up in load balancer'
+    steps:
+    - task: AzurePowerShell@5
+      displayName: 'Run change_admin_state.ps1 Script'
+      inputs:
+        azureSubscription: '$(SERVICE_CONNECTION)'
+        ScriptType: 'FilePath'
+        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/change_admin_state.ps1'
+        azurePowerShellVersion: 'LatestVersion'
+        pwsh: true
+      env:
+        target_virtual_machine_name: "MCVECAPPPRDCMS1"
+        change_virtual_machine_state_to: "Up"

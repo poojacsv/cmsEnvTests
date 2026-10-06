@@ -1,0 +1,5 @@
+variables
+  - name: SERVICE_CONNECTION
+    value: 
+  - name: MCVECAPPPRDCMS1
+    value: MCVECAPPPRDCMS1

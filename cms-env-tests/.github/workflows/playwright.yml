@@ -1,0 +1,246 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: [self-hosted, windows, vpn]
+
+    defaults:
+      run:
+        shell: powershell
+
+    env:
+      TEST_ENVIRONMENTS: dev,prod
+      ECOURT_USERNAME: ${{ secrets.ECOURT_USERNAME }}
+      ECOURT_PASSWORD: ${{ secrets.ECOURT_PASSWORD }}
+      CMS_STG_USERNAME: ${{ secrets.CMS_STG_USERNAME }}
+      CMS_STG_PASSWORD: ${{ secrets.CMS_STG_PASSWORD }}
+      EDOCS_USERNAME: ${{ secrets.EDOCS_USERNAME }}
+      EDOCS_PASSWORD: ${{ secrets.EDOCS_PASSWORD }}
+      EDOCS_DEV_DIRECT_USERNAME: ${{ secrets.EDOCS_DEV_DIRECT_USERNAME }}
+      EDOCS_DEV_DIRECT_PASSWORD: ${{ secrets.EDOCS_DEV_DIRECT_PASSWORD }}
+      EDOCS_PROD_DIRECT_USERNAME: ${{ secrets.EDOCS_PROD_DIRECT_USERNAME }}
+      EDOCS_PROD_DIRECT_PASSWORD: ${{ secrets.EDOCS_PROD_DIRECT_PASSWORD }}
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Install Playwright Browsers
+      run: npx playwright install
+
+    - name: Run CMS, eCourt, and eDocs Playwright tests
+      shell: powershell
+      run: .\scripts\run-selected-tests.ps1 -Root "${{ github.workspace }}"
+
+    - name: Ensure summary file exists
+      if: always()
+      shell: powershell
+      run: |
+        if (!(Test-Path "test_summary.md")) {
+          "Started: $(Get-Date)`nNo tests executed or summary missing" | Out-File test_summary.md
+        }
+
+    # ✅ Convert summary to HTML Dashboard
+    - name: Convert summary to HTML (Full Dashboard)
+      if: always()
+      shell: powershell
+      run: |
+        $content = Get-Content test_summary.md -Raw -Encoding utf8
+
+        # ✅ Extract run date
+            $dateMatch = ($content | Select-String "Started:\s*(.*)" | % { $_.Matches[0].Groups[1].Value })
+            if ($dateMatch) {
+              $runDate = Get-Date $dateMatch -Format "dd MMM yyyy HH:mm:ss"
+            } else {
+              $runDate = Get-Date -Format "dd MMM yyyy HH:mm:ss"
+            }
+
+
+        # Extract summary numbers
+        $total = ($content | Select-String "Total test runs:\s*(\d+)" | % { $_.Matches[0].Groups[1].Value })
+        $passed = ($content | Select-String "Passed:\s*(\d+)" | % { $_.Matches[0].Groups[1].Value })
+        $failed = ($content | Select-String "Failed:\s*(\d+)" | % { $_.Matches[0].Groups[1].Value })
+
+        # Extract table rows
+        $rows = ""
+        $lines = $content -split "`n"
+        $start = $false
+
+        foreach ($line in $lines) {
+          if ($line -match "^\| Browser") { $start = $true; continue }
+          if ($start -and $line -match "^\|") {
+            if ($line -match "---") { continue }
+
+            $cols = $line -split "\|"
+            if ($cols.Count -ge 6) {
+              $browser = $cols[1].Trim()
+              $spec = $cols[2].Trim()
+              $test = $cols[3].Trim()
+              $result = $cols[4].Trim()
+              $duration = $cols[5].Trim()
+
+              $color = "green"
+              if ($result -ne "passed") { $color = "red" }
+
+              $rows += "<tr>
+                <td>$browser</td>
+                <td>$spec</td>
+                <td>$test</td>
+                <td style='color:$color;font-weight:bold'>$result</td>
+                <td>$duration</td>
+              </tr>"
+            }
+          }
+        }
+
+        # Build HTML
+        $html = "<html><head>
+        <meta charset='UTF-8'>
+        <title>Test Dashboard</title>
+        <style>
+          body { font-family: Segoe UI, Arial; margin:0; background:#f4f6f8; }
+
+          .header { background:#2c3e50; color:white; padding:20px; font-size:22px; }
+
+          .container { padding:30px; }
+
+          .cards { display:flex; gap:20px; margin-bottom:30px; }
+
+          .card {
+            flex:1;
+            padding:20px;
+            background:white;
+            border-radius:10px;
+            box-shadow:0 2px 6px rgba(0,0,0,0.1);
+            text-align:center;
+          }
+
+          .card h2 { margin:0; font-size:28px; }
+          .card p { margin:5px 0 0; color:#555; }
+
+          .passed { color:green; }
+          .failed { color:red; }
+
+          table {
+            width:100%;
+            border-collapse: collapse;
+            background:white;
+        border-radius:10px;
+        overflow:hidden;
+        box-shadow:0 2px 6px rgba(0,0,0,0.1);
+        }
+
+          th {
+            background:#2c3e50;
+            color:white;
+            padding:12px;
+            text-align:left;
+          }
+
+          td {
+            padding:10px;
+            border-bottom:1px solid #eee;
+          }
+
+          tr:hover { background:#f9f9f9; }
+
+        </style>
+        </head><body>"
+
+
+          $html += "
+          <div class='header'>
+            <div>CMS, eCourt & eDocs Test Dashboard</div>
+            <div style='font-size:14px;margin-top:5px;opacity:0.8'>
+              Run Date: $runDate
+            </div>
+          </div>
+          "
+
+
+        # ✅ Summary cards
+        $html += "<div class='cards'>
+          <div class='card'>
+            <h2>$total</h2>
+            <p>Total Tests</p>
+          </div>
+          <div class='card passed'>
+            <h2>$passed</h2>
+            <p>Passed</p>
+          </div>
+          <div class='card failed'>
+            <h2>$failed</h2>
+            <p>Failed</p>
+          </div>
+        </div>"
+
+        # ✅ Table
+        $html += "<table>
+          <thead>
+            <tr>
+              <th>Browser</th>
+              <th>Spec</th>
+              <th>Test</th>
+              <th>Result</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            $rows
+          </tbody>
+        </table>"
+
+        $html += "</div></body></html>"
+
+        $html | Out-File -FilePath index.html -Encoding utf8
+
+    - name: Upload site artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: site
+        path: index.html
+
+  deploy:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download site
+      if: always()
+      uses: actions/download-artifact@v4
+      with:
+        name: site
+        path: public
+
+    - name: Setup GitHub Pages
+      uses: actions/configure-pages@v5
+
+    - name: Upload Pages artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: public
+
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4

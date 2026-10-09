@@ -1,0 +1,18 @@
+
+# Playwright
+node_modules/
+.nx/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+.env
+env.*
+!config/env.js
+*.log
+tests/test-data/*.json
+scheduled-test-logs/
+artifacts/
+node_modules/
+*test-summary*.md

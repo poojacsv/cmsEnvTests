@@ -49,8 +49,10 @@ stages:
         azureSubscription: '$(SERVICE_CONNECTION)'
         ScriptType: 'FilePath'
         ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/restart_virtual_machine.ps1'
+        ScriptArguments: '-ResourceGroupName "$(resourceGroupName)" -VMName "$(targetVMName)"'
         azurePowerShellVersion: 'LatestVersion'
         pwsh: true
+        
 
 # -----------------------------------------------------------------------------
 # STAGE 4: Check if virtual machine is back up

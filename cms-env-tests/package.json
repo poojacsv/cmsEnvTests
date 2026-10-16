@@ -9,7 +9,10 @@
     "test:chromium": "nx test cms-env-tests -- --project=chromium",
     "test:ecourt": "nx e2e cms-env-tests -- tests/ecourt/ecourt_login.spec.js --project=chrome --project=edge",
     "test:cmsstg": "nx e2e cms-env-tests -- tests/cms/cmsstg_login.spec.js --project=chrome --project=edge",
-    "test:edocs": "nx e2e cms-env-tests -- tests/edocs/edocs_portal_login.spec.js --project=chrome --project=edge"
+    "test:edocs": "nx e2e cms-env-tests -- tests/edocs/edocs_portal_login.spec.js --project=chrome --project=edge",
+    "node:wait": "node scripts/wait-for-node.js",
+    "node:validate": "playwright test tests/ecourt/node_test.spec.js --project=chromium",
+    "smoke": "playwright test tests/ecourt/ecourt_login.spec.js --project=chromium"
   },
   "keywords": [],
   "author": "",

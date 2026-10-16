@@ -1,0 +1,14 @@
+# Node, the cms-env-tests packages and Chromium, for the stages that run the eCourt checks.
+steps:
+- task: NodeTool@0
+  displayName: 'Use Node.js 20'
+  inputs:
+    versionSpec: '20.x'
+
+- script: npm ci
+  displayName: 'Install cms-env-tests packages'
+  workingDirectory: cms-env-tests
+
+- script: npx playwright install --with-deps chromium
+  displayName: 'Install Chromium'
+  workingDirectory: cms-env-tests

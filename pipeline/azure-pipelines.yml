@@ -57,7 +57,7 @@ stages:
 # -----------------------------------------------------------------------------
 
 # Polls the node's own address until eCourt serves its login page (up to 40 min), then checks the
-# page on that node. The node address is private, so this needs an agent inside the network: the
+# page and a login on that node. The node address is private, so this needs an agent inside the network: the
 # pool below is the CMS automation pool, to be confirmed.
 - stage: nodeAvailableStage
   displayName: 'Wait for eCourt on virtual machine: MCVECAPPPRDCMS1'
@@ -80,6 +80,9 @@ stages:
       workingDirectory: cms-env-tests
       env:
         NODE_NAME: 'MCVECAPPPRDCMS1'
+        NODE_LOGIN: 'true'
+        ECOURT_USERNAME: $(ECOURT_USERNAME)
+        ECOURT_PASSWORD: $(ECOURT_PASSWORD)
         CI: 'true'
 
 # -----------------------------------------------------------------------------

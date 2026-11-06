@@ -5,3 +5,7 @@ variables:
     value: 
   - name: targetVMName
     value:
+  - name: nicName
+    value:
+  - name: loadBalancerName
+    value:

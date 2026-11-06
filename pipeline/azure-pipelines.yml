@@ -11,34 +11,44 @@ stages:
 # STAGE 1: Drop vm from load balancer via admin state change
 # -----------------------------------------------------------------------------
 
-- stage: changeAdminStateToDownStage
-  displayName: 'Changing admin state to down in load balancer for virtual machine: '
+- stage: removeNicFromLoadBalancerBackendStage
+  displayName: 'Removing target Nic from the load balancer'
   jobs:
-  - job: changeAdminStateToDownJob
-    displayName: 'Job to change admin state to down in load balancer'
+  - job: removeNicFromLoadBalancerBackendJob
+    displayName: 'Job to remove Nic from load balancer'
     steps:
     - task: AzurePowerShell@5
-      displayName: 'Run change_admin_state.ps1 Script'
+      displayName: 'Run remove_nic_from_backend_pool.ps1 Script'
       inputs:
         azureSubscription: '$(SERVICE_CONNECTION)'
         ScriptType: 'FilePath'
-        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/change_admin_state.ps1'
+        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/remove_nic_from_backend_pool.ps1'
+        ScriptArguments: '-resourceGroupName "$(resourceGroupName)" -nicName "$(nicName)"'        
         azurePowerShellVersion: 'LatestVersion'
         pwsh: true
-      env:
-        target_virtual_machine_name: "MCVECAPPPRDCMS1"
-        change_virtual_machine_state_to: "Down"
+      
 
 # -----------------------------------------------------------------------------
 # STAGE 2: Check if connections have been drained 
 # -----------------------------------------------------------------------------
-
+- stage: WaitStage 
+  displayName: 'Wait 15 Minutes'
+  dependsOn: removeNicFromLoadBalancerStage
+  jobs: 
+  - job: DelayJob
+    pool: server
+    timeoutInMinutes: 20
+    steps:
+    - task: Delay@1
+      inputs:
+        delayForMinutes: '15'
 # -----------------------------------------------------------------------------
 # STAGE 3: Restart virtual machine
 # -----------------------------------------------------------------------------
 
 - stage: restartVirtualMachineStage
   displayName: 'Restart virtual machine: '
+  dependsOn: WaitStage
   jobs:
   - job: restartVirtualMachineJob
     displayName: 'Job to restart virtual machine'
@@ -91,23 +101,22 @@ stages:
 # STAGE 5: Add virtual machine back to load balancer
 # -----------------------------------------------------------------------------
 
-- stage: changeAdminStateToUpStage
-  displayName: 'Changing admin state to down in up balancer for virtual machine: '
+- stage: addNicToLoadBalancerBackendStage
+  displayName: 'Adding Nic back into the backend pool for the load balancer'
   jobs:
-  - job: changeAdminStateToUpJob
-    displayName: 'Job to change admin state to up in load balancer'
+  - job: addNicToLoadBalancerBackendJob
+    displayName: 'Job to add nic back into the backend pool for the load balancer'
     steps:
     - task: AzurePowerShell@5
       displayName: 'Run change_admin_state.ps1 Script'
       inputs:
         azureSubscription: '$(SERVICE_CONNECTION)'
         ScriptType: 'FilePath'
-        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/change_admin_state.ps1'
-        azurePowerShellVersion: 'LatestVersion'
+        ScriptPath: '$(System.DefaultWorkingDirectory)/scripts/add_nic_to_backend_pool.ps1'
+        ScriptArguments: '-resourceGroupName "$(resourceGroupName)" -nicName "$(nicName)" -loadBalancerName "$(loadBalancerName)" -backendPoolName "$(backendPoolName)"'        
+        azurePowerShellVersion: 'LatestVersion'        
         pwsh: true
-      env:
-        target_virtual_machine_name: "MCVECAPPPRDCMS1"
-        change_virtual_machine_state_to: "Up"
+      
 
 # -----------------------------------------------------------------------------
 # STAGE 6: Smoke checks through the load balancer

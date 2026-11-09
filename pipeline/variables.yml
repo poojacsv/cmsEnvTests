@@ -1,11 +1,11 @@
 variables:
   - name: SERVICE_CONNECTION
-    value: 
+    value: MCV-STG-ARG-CMSECOURT
   - name: resourceGroupName
-    value: 
+    value: MCV-STG-ARG-CMSECOURT
   - name: targetVMName
-    value:
+    value: MCVECAPPSTGCMS1
   - name: nicName
-    value:
+    value: MCVECAPPSTGCMS1-NIC1
   - name: loadBalancerName
-    value:
+    value: MCVECAPPSTGCMS-LB1

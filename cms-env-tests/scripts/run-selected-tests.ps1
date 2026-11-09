@@ -80,8 +80,16 @@ try {
   # Direct JSON output to our specific path
   $env:PLAYWRIGHT_JSON_OUTPUT_NAME = $jsonPath
 
-  # Execute and capture stdout/stderr for the log
-  $output = & $playwright $playwrightArgs 2>&1 | Out-String
+  # Execute and capture stdout/stderr for the log.
+  # Windows PowerShell wraps native stderr (e.g. Node deprecation warnings) in
+  # ErrorRecords, which would abort the script under "Stop", so relax it here.
+  $prevErrorAction = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $output = & $playwright $playwrightArgs 2>&1 | ForEach-Object { "$_" } | Out-String
+  } finally {
+    $ErrorActionPreference = $prevErrorAction
+  }
   $output | Tee-Object -FilePath $logPath -Append
 
   # ✅ Handle failure without stopping script

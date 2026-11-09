@@ -10,7 +10,8 @@ const cmsUrls = {
         cmsPortalStg: 'https://cmsportalstg2.testing.courts.vic.gov.au/cmsportal-stg2/'
     },
     staging: {
-        // TODO: add staging URLs
+        cmsStg: 'https://cmsstg.testing.courts.vic.gov.au/ecourt/login.jsp',
+        cmsPortalStg: 'https://cmsportalstg.testing.courts.vic.gov.au/cmsportal-stg/'
     },
     prod: {
         cmsProd: 'https://cms.courts.vic.gov.au/ecourt/login.jsp',

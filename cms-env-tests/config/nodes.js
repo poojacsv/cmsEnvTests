@@ -1,11 +1,12 @@
 /**
- * The eCourt application nodes behind the production load balancer, by virtual machine name.
+ * The eCourt application nodes behind the load balancers, by virtual machine name.
  * `loginUrl` is the node's own address, so a check reaches that node and not the load balancer.
  *
  * The node scope is still to be confirmed; add the remaining nodes here once it is.
  */
 const nodes = {
-  MCVECAPPPRDCMS1: { loginUrl: 'http://10.99.167.75/ecourt/login.jsp' }
+  MCVECAPPPRDCMS1: { loginUrl: 'http://10.99.167.75/ecourt/login.jsp' },
+  MCVECAPPSTGCMS1: { loginUrl: 'http://10.99.167.73/ecourt/login.jsp' }
 };
 
 /** The node named by NODE_NAME (default MCVECAPPPRDCMS1); NODE_URL overrides its address. */

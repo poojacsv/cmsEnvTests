@@ -9,3 +9,5 @@ variables:
     value: MCVECAPPSTGCMS1-NIC1
   - name: loadBalancerName
     value: MCVECAPPSTGCMS-LB1
+  - name: targetEnvironment
+    value: stg

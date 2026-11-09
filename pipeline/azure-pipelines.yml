@@ -5,6 +5,7 @@ pool:
 
 variables:
 - template: /pipeline/variables.yml 
+- group: cms-env-test-secrets
 
 stages:
 # -----------------------------------------------------------------------------
@@ -72,7 +73,7 @@ stages:
 # page and a login on that node. The node address is private, so this needs an agent inside the network: the
 # pool below is the CMS automation pool, to be confirmed.
 - stage: nodeAvailableStage
-  displayName: 'Wait for eCourt on virtual machine: MCVECAPPPRDCMS1'
+  displayName: 'Wait for eCourt on virtual machine: ${{ variables.targetVMName }}'
   jobs:
   - job: nodeAvailableJob
     displayName: 'Poll and validate the node'
@@ -85,16 +86,20 @@ stages:
       displayName: 'Wait for eCourt on the node'
       workingDirectory: cms-env-tests
       env:
-        NODE_NAME: 'MCVECAPPPRDCMS1'
+        NODE_NAME: '$(targetVMName)'
         NODE_WAIT_TIMEOUT_MIN: '40'
     - script: npm run node:validate
       displayName: 'Validate eCourt on the node'
       workingDirectory: cms-env-tests
       env:
-        NODE_NAME: 'MCVECAPPPRDCMS1'
+        NODE_NAME: '$(targetVMName)'
         NODE_LOGIN: 'true'
-        ECOURT_USERNAME: $(ECOURT_USERNAME)
-        ECOURT_PASSWORD: $(ECOURT_PASSWORD)
+        ${{ if eq(variables.targetEnvironment, 'stg') }}:
+          ECOURT_USERNAME: $(STG_ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(STG_ECOURT_PASSWORD)
+        ${{ else }}:
+          ECOURT_USERNAME: $(ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(ECOURT_PASSWORD)
         CI: 'true'
 
 # -----------------------------------------------------------------------------
@@ -122,8 +127,9 @@ stages:
 # STAGE 6: Smoke checks through the load balancer
 # -----------------------------------------------------------------------------
 
-# eCourt login and the CMS Portal through cms.courts.vic.gov.au, once the node is back in the load
-# balancer. ECOURT_USERNAME / ECOURT_PASSWORD are secret pipeline variables.
+# eCourt login and the CMS Portal through the targetEnvironment's load balancer (prod or stg), once the node is back in the load
+# balancer. The logins come from the cms-env-test-secrets variable group: ECOURT_USERNAME / ECOURT_PASSWORD on prod,
+# STG_ECOURT_USERNAME / STG_ECOURT_PASSWORD and CMS_PORTAL_USERNAME / CMS_PORTAL_PASSWORD on stg.
 - stage: smokeChecksStage
   displayName: 'Smoke checks through the load balancer'
   jobs:
@@ -137,8 +143,15 @@ stages:
       displayName: 'Run the smoke checks'
       workingDirectory: cms-env-tests
       env:
-        ECOURT_USERNAME: $(ECOURT_USERNAME)
-        ECOURT_PASSWORD: $(ECOURT_PASSWORD)
+        TARGET_ENV: $(targetEnvironment)
+        ${{ if eq(variables.targetEnvironment, 'stg') }}:
+          ECOURT_USERNAME: $(STG_ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(STG_ECOURT_PASSWORD)
+        ${{ else }}:
+          ECOURT_USERNAME: $(ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(ECOURT_PASSWORD)
+        CMS_PORTAL_USERNAME: $(CMS_PORTAL_USERNAME)
+        CMS_PORTAL_PASSWORD: $(CMS_PORTAL_PASSWORD)
         CI: 'true'
     - task: PublishPipelineArtifact@1
       displayName: 'Publish the Playwright report'

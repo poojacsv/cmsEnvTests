@@ -73,7 +73,7 @@ stages:
 # page and a login on that node. The node address is private, so this needs an agent inside the network: the
 # pool below is the CMS automation pool, to be confirmed.
 - stage: nodeAvailableStage
-  displayName: 'Wait for eCourt on virtual machine: ${{ variables.targetVMName }}'
+  displayName: 'Wait for eCourt on virtual machine: $(targetVMName)'
   jobs:
   - job: nodeAvailableJob
     displayName: 'Poll and validate the node'

@@ -5,6 +5,7 @@ pool:
 
 variables:
 - template: /pipeline/variables.yml 
+- group: cms-env-test-secrets
 
 stages:
 # -----------------------------------------------------------------------------
@@ -93,8 +94,12 @@ stages:
       env:
         NODE_NAME: '$(targetVMName)'
         NODE_LOGIN: 'true'
-        ECOURT_USERNAME: $(ECOURT_USERNAME)
-        ECOURT_PASSWORD: $(ECOURT_PASSWORD)
+        ${{ if eq(variables.targetEnvironment, 'stg') }}:
+          ECOURT_USERNAME: $(STG_ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(STG_ECOURT_PASSWORD)
+        ${{ else }}:
+          ECOURT_USERNAME: $(ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(ECOURT_PASSWORD)
         CI: 'true'
 
 # -----------------------------------------------------------------------------
@@ -123,7 +128,8 @@ stages:
 # -----------------------------------------------------------------------------
 
 # eCourt login and the CMS Portal through the targetEnvironment's load balancer (prod or stg), once the node is back in the load
-# balancer. ECOURT_USERNAME / ECOURT_PASSWORD (and CMS_PORTAL_USERNAME / CMS_PORTAL_PASSWORD on stg) are secret pipeline variables.
+# balancer. The logins come from the cms-env-test-secrets variable group: ECOURT_USERNAME / ECOURT_PASSWORD on prod,
+# STG_ECOURT_USERNAME / STG_ECOURT_PASSWORD and CMS_PORTAL_USERNAME / CMS_PORTAL_PASSWORD on stg.
 - stage: smokeChecksStage
   displayName: 'Smoke checks through the load balancer'
   jobs:
@@ -138,8 +144,12 @@ stages:
       workingDirectory: cms-env-tests
       env:
         TARGET_ENV: $(targetEnvironment)
-        ECOURT_USERNAME: $(ECOURT_USERNAME)
-        ECOURT_PASSWORD: $(ECOURT_PASSWORD)
+        ${{ if eq(variables.targetEnvironment, 'stg') }}:
+          ECOURT_USERNAME: $(STG_ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(STG_ECOURT_PASSWORD)
+        ${{ else }}:
+          ECOURT_USERNAME: $(ECOURT_USERNAME)
+          ECOURT_PASSWORD: $(ECOURT_PASSWORD)
         CMS_PORTAL_USERNAME: $(CMS_PORTAL_USERNAME)
         CMS_PORTAL_PASSWORD: $(CMS_PORTAL_PASSWORD)
         CI: 'true'

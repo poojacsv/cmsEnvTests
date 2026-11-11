@@ -68,7 +68,7 @@ stages:
 # STAGE 4: Check if virtual machine is back up
 # -----------------------------------------------------------------------------
 
-# Polls the node's own address until eCourt serves its login page (up to 40 min), then checks the
+# Polls the node's own address until eCourt serves its login page (up to 90 min), then checks the
 # page and a login on that node. The node address is private, so this needs an agent inside the network: the
 # pool below is the CMS automation pool, to be confirmed.
 - stage: nodeAvailableStage
@@ -76,7 +76,7 @@ stages:
   jobs:
   - job: nodeAvailableJob
     displayName: 'Poll and validate the node'
-    timeoutInMinutes: 60
+    timeoutInMinutes: 120
     pool:
       name: 'csvhub-vmss-shared-adoagentpool'
     steps:
@@ -86,7 +86,8 @@ stages:
       workingDirectory: cms-env-tests
       env:
         NODE_NAME: '$(targetVMName)'
-        NODE_WAIT_TIMEOUT_MIN: '40'
+        NODE_WAIT_TIMEOUT_MIN: '90'
+        NODE_POLL_INTERVAL_SEC: '60'
     - script: npm run node:validate
       displayName: 'Validate eCourt on the node'
       workingDirectory: cms-env-tests

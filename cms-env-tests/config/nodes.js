@@ -6,7 +6,7 @@
  */
 const nodes = {
   MCVECAPPPRDCMS1: { loginUrl: 'http://10.99.167.75/ecourt/login.jsp' },
-  MCVECAPPSTGCMS1: { loginUrl: 'http://10.99.167.73/ecourt/login.jsp' }
+  MCVECAPPSTGCMS1: { loginUrl: 'http://10.99.167.73:8080/ecourt/login.jsp' }
 };
 
 /** The node named by NODE_NAME (default MCVECAPPPRDCMS1); NODE_URL overrides its address. */

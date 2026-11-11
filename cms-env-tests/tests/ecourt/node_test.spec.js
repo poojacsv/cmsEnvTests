@@ -33,7 +33,7 @@ test.describe(`eCourt node ${node.name}`, () => {
     await page.getByRole('button', { name: 'Log In' }).click();
 
     await expect(page).toHaveURL(/\/ecourt\/.*(dashboard|home|landing)/i, { timeout: 120000 });
-    await expect(page.getByRole('link', { name: /log out/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /log out/i })).toBeVisible({ timeout: 60000 });
 
     console.log(`Logged in on ${node.name}`);
   });

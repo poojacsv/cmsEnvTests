@@ -11,3 +11,5 @@ variables:
     value: MCVECAPPSTGCMS-LB1
   - name: targetEnvironment
     value: stg
+  - name: backendPoolName
+    value: backendpool

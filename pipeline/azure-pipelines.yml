@@ -113,7 +113,7 @@ stages:
     displayName: 'Job to add nic back into the backend pool for the load balancer'
     steps:
     - task: AzurePowerShell@5
-      displayName: 'Run change_admin_state.ps1 Script'
+      displayName: 'Run add_nic_to_backend.ps1 Script'
       inputs:
         azureSubscription: '$(SERVICE_CONNECTION)'
         ScriptType: 'FilePath'

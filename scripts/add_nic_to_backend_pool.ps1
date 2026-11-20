@@ -3,10 +3,10 @@ param (
     [string]$resourceGroupName,
 
     [Parameter(Mandatory=$true)]
-    [string]$nicName
+    [string]$nicName,
 
     [Parameter(Mandatory=$true)]
-    [string]$loadBalancerName
+    [string]$loadBalancerName,
 
     [Parameter(Mandatory=$true)]
     [string]$backendPoolName

@@ -1,0 +1,27 @@
+# One Teams update to the team's group chat or channel (scripts/notify_teams.sh). A failed post only warns, it never
+# fails the stage. TEAMS_WEBHOOK_URL is a secret pipeline variable.
+parameters:
+- name: status        # start | info | success | failure
+  type: string
+  default: info
+- name: title
+  type: string
+- name: message
+  type: string
+  default: ''
+- name: condition     # e.g. failed() for the stage failure update
+  type: string
+  default: succeeded()
+
+steps:
+- bash: bash "$(System.DefaultWorkingDirectory)/scripts/notify_teams.sh" "$NOTIFY_STATUS" "$NOTIFY_TITLE" "$NOTIFY_MESSAGE"
+  displayName: 'Teams update: ${{ parameters.title }}'
+  condition: ${{ parameters.condition }}
+  continueOnError: true
+  env:
+    NOTIFY_STATUS: ${{ parameters.status }}
+    NOTIFY_TITLE: ${{ parameters.title }}
+    NOTIFY_MESSAGE: ${{ parameters.message }}
+    TEAMS_WEBHOOK_URL: $(TEAMS_WEBHOOK_URL)
+    TARGET_VM: $(targetVMName)
+    TARGET_ENVIRONMENT: $(targetEnvironment)

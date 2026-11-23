@@ -17,6 +17,11 @@ stages:
   - job: removeNicFromLoadBalancerBackendJob
     displayName: 'Job to remove Nic from load balancer'
     steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: start
+        title: 'Rolling restart started. Stage 1 of 6 starting: remove the NIC from the load balancer'
+        message: 'The node stays out of the load balancer until stage 5 adds it back.'
     - task: AzurePowerShell@5
       displayName: 'Run remove_nic_from_backend_pool.ps1 Script'
       inputs:
@@ -26,6 +31,12 @@ stages:
         ScriptArguments: '-resourceGroupName "$(resourceGroupName)" -nicName "$(nicName)"'        
         azurePowerShellVersion: 'LatestVersion'
         pwsh: true
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Stage 1 of 6 failed: remove the NIC from the load balancer'
+        message: 'Check whether the NIC is still in the backend pool before re-running.'
+        condition: failed()
       
 
 # -----------------------------------------------------------------------------
@@ -35,13 +46,37 @@ stages:
   displayName: 'Wait 15 Minutes'
   dependsOn: removeNicFromLoadBalancerBackendStage
   jobs: 
+  # Delay@1 runs on the agentless server pool (pool: server), which can only run server tasks, not
+  # scripts. So the Teams updates for this stage are in their own small agent jobs around the delay,
+  # instead of steps inside it like in the other stages: notifyWaitStartJob posts "starting" before
+  # the wait, and notifyWaitFailedJob posts "failed" only if the wait fails. This keeps the wait from
+  # holding an agent for 15 minutes.
+  - job: notifyWaitStartJob
+    displayName: 'Teams update: stage 2 starting'
+    steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: start
+        title: 'Stage 2 of 6 starting: wait 15 minutes for connections to drain'
   - job: DelayJob
+    dependsOn: notifyWaitStartJob
+    condition: succeededOrFailed()
     pool: server
     timeoutInMinutes: 20
     steps:
     - task: Delay@1
       inputs:
         delayForMinutes: '15'
+  - job: notifyWaitFailedJob
+    displayName: 'Teams update: stage 2 failed'
+    dependsOn: DelayJob
+    condition: failed()
+    steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Stage 2 of 6 failed: wait for connections to drain'
+        message: 'The NIC is out of the load balancer and the VM has not been restarted.'
 # -----------------------------------------------------------------------------
 # STAGE 3: Restart virtual machine
 # -----------------------------------------------------------------------------
@@ -53,6 +88,10 @@ stages:
   - job: restartVirtualMachineJob
     displayName: 'Job to restart virtual machine'
     steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: start
+        title: 'Stage 3 of 6 starting: restart the virtual machine'
     - task: AzurePowerShell@5
       displayName: 'Run restart_virtual_machine.ps1 Script'
       inputs:
@@ -62,6 +101,12 @@ stages:
         ScriptArguments: '-ResourceGroupName "$(resourceGroupName)" -VMName "$(targetVMName)"'
         azurePowerShellVersion: 'LatestVersion'
         pwsh: true
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Stage 3 of 6 failed: restart the virtual machine'
+        message: 'The NIC is out of the load balancer. Check the VM in the Azure portal.'
+        condition: failed()
         
 
 # -----------------------------------------------------------------------------
@@ -80,6 +125,10 @@ stages:
     pool:
       name: 'csvhub-vmss-shared-adoagentpool'
     steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: start
+        title: 'Stage 4 of 6 starting: wait for eCourt on the restarted node (up to 90 min)'
     - template: templates/cms-env-tests-setup.yml
     - script: npm run node:wait
       displayName: 'Wait for eCourt on the node'
@@ -101,6 +150,12 @@ stages:
           ECOURT_USERNAME: $(ECOURT_USERNAME)
           ECOURT_PASSWORD: $(ECOURT_PASSWORD)
         CI: 'true'
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Stage 4 of 6 failed: eCourt did not come up on the restarted node'
+        message: 'The NIC is still out of the load balancer. Add it back once eCourt is up on the VM.'
+        condition: failed()
 
 # -----------------------------------------------------------------------------
 # STAGE 5: Add virtual machine back to load balancer
@@ -112,6 +167,10 @@ stages:
   - job: addNicToLoadBalancerBackendJob
     displayName: 'Job to add nic back into the backend pool for the load balancer'
     steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: start
+        title: 'Stage 5 of 6 starting: add the NIC back into the load balancer'
     - task: AzurePowerShell@5
       displayName: 'Run add_nic_to_backend.ps1 Script'
       inputs:
@@ -121,6 +180,12 @@ stages:
         ScriptArguments: '-resourceGroupName "$(resourceGroupName)" -nicName "$(nicName)" -loadBalancerName "$(loadBalancerName)" -backendPoolName "$(backendPoolName)"'        
         azurePowerShellVersion: 'LatestVersion'        
         pwsh: true
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Stage 5 of 6 failed: add the NIC back into the load balancer'
+        message: 'The node is still out of the load balancer. Add the NIC to the backend pool by hand.'
+        condition: failed()
       
 
 # -----------------------------------------------------------------------------
@@ -138,6 +203,10 @@ stages:
     pool:
       name: 'csvhub-vmss-shared-adoagentpool'
     steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: start
+        title: 'Stage 6 of 6 starting: smoke checks through the load balancer'
     - template: templates/cms-env-tests-setup.yml
     - script: npm run smoke
       displayName: 'Run the smoke checks'
@@ -159,3 +228,54 @@ stages:
       inputs:
         targetPath: 'cms-env-tests/playwright-report'
         artifact: 'smoke-playwright-report'
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Stage 6 of 6 failed: smoke checks through the load balancer'
+        message: 'The node is back in the load balancer, but eCourt or the CMS Portal failed the smoke checks. See the Playwright report on the run.'
+        condition: failed()
+
+# -----------------------------------------------------------------------------
+# END: Tell the team how the run finished
+# -----------------------------------------------------------------------------
+
+- stage: notifySucceededStage
+  displayName: 'Teams update: rolling restart succeeded'
+  dependsOn:
+  - removeNicFromLoadBalancerBackendStage
+  - WaitStage
+  - restartVirtualMachineStage
+  - nodeAvailableStage
+  - addNicToLoadBalancerBackendStage
+  - smokeChecksStage
+  condition: succeeded()
+  jobs:
+  - job: notifySucceededJob
+    displayName: 'Teams update: rolling restart succeeded'
+    steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: success
+        title: 'Rolling restart finished: all 6 stages passed'
+        message: 'The node was restarted, passed its checks and is back in the load balancer.'
+
+- stage: notifyFailedStage
+  displayName: 'Teams update: rolling restart failed'
+  dependsOn:
+  - removeNicFromLoadBalancerBackendStage
+  - WaitStage
+  - restartVirtualMachineStage
+  - nodeAvailableStage
+  - addNicToLoadBalancerBackendStage
+  - smokeChecksStage
+  condition: or(failed(), canceled())
+  jobs:
+  - job: notifyFailedJob
+    displayName: 'Teams update: rolling restart failed'
+    steps:
+    - template: templates/notify-teams.yml
+      parameters:
+        status: failure
+        title: 'Rolling restart finished: FAILED or cancelled'
+        message: 'See the stage failure update and the run. If it stopped before stage 5, the NIC may still be out of the load balancer, so check the backend pool before re-running.'
+        condition: always()

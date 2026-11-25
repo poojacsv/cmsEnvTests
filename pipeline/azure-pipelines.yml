@@ -4,7 +4,8 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-- template: /pipeline/variables.yml 
+- template: /pipeline/variables.yml
+- group: cms-env-secrets
 
 stages:
 # -----------------------------------------------------------------------------
@@ -193,7 +194,7 @@ stages:
 # -----------------------------------------------------------------------------
 
 # eCourt login and the CMS Portal through the targetEnvironment's load balancer (prod or stg), once the node is back in the load
-# balancer. The logins are secret variables on the pipeline itself: ECOURT_USERNAME / ECOURT_PASSWORD on prod,
+# balancer. The logins are secret variables in the cms-env-secrets variable group: ECOURT_USERNAME / ECOURT_PASSWORD on prod,
 # STG_ECOURT_USERNAME / STG_ECOURT_PASSWORD and CMS_PORTAL_USERNAME / CMS_PORTAL_PASSWORD on stg.
 - stage: smokeChecksStage
   displayName: 'Smoke checks through the load balancer'

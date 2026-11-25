@@ -5,7 +5,7 @@
  * The node scope is still to be confirmed; add the remaining nodes here once it is.
  */
 const nodes = {
-  MCVECAPPPRDCMS1: { loginUrl: 'http://10.99.167.75/ecourt/login.jsp' },
+  MCVECAPPPRDCMS1: { loginUrl: 'http://10.99.167.68/ecourt/login.jsp' },
   MCVECAPPSTGCMS1: { loginUrl: 'http://10.99.167.73:8080/ecourt/login.jsp' }
 };
 
